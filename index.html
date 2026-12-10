@@ -15,6 +15,7 @@
   --s1: #257de0; --s1-wash: rgba(37,125,224,0.10);
   --stop: #efefef; --stop-ink: #666666;
   --z0: #84b9f3; --z1: #519ced; --z2: #257de0; --z3: #1b64be; --z4: #0f4a96;
+  --tile-filter: grayscale(1) contrast(0.85) brightness(1.08);
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
@@ -25,6 +26,7 @@
     --s1: #338ced; --s1-wash: rgba(51,140,237,0.12);
     --stop: #262626; --stop-ink: #9c9c9c;
     --z0: #1757ac; --z1: #2370cd; --z2: #338ced; --z3: #6aabf1; --z4: #9dc8f7;
+    --tile-filter: grayscale(1) invert(1) brightness(0.85) contrast(0.9);
   }
 }
 :root[data-theme="dark"] {
@@ -35,6 +37,7 @@
   --s1: #338ced; --s1-wash: rgba(51,140,237,0.12);
   --stop: #262626; --stop-ink: #9c9c9c;
   --z0: #1757ac; --z1: #2370cd; --z2: #338ced; --z3: #6aabf1; --z4: #9dc8f7;
+    --tile-filter: grayscale(1) invert(1) brightness(0.85) contrast(0.9);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -82,6 +85,7 @@ button:hover, .btn:hover { background: var(--stop); }
 
 #map { height: 420px; border-radius: 10px; overflow: hidden; background: var(--stop); }
 .leaflet-container { font: inherit; background: var(--stop); }
+.osm .leaflet-tile-pane { filter: var(--tile-filter); }
 .scale { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; color: var(--ink-2); font-size: 12px; }
 .scale span { display: inline-flex; align-items: center; gap: 6px; }
 .scale i { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
@@ -389,8 +393,18 @@ function renderMap(A) {
     maxNativeZoom: 16, maxZoom: 19,
     attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
   });
-  const shade = isDark() ? 'Dark' : 'Light';
-  tiles = L.layerGroup([esri(`World_${shade}_Gray_Base`), esri(`World_${shade}_Gray_Reference`)]).addTo(map);
+  // OSM needs a real web origin (Referer); a page opened from disk gets blocked, so fall back to Esri
+  const useOsm = location.protocol.startsWith('http');
+  box.classList.toggle('osm', useOsm);
+  if (useOsm) {
+    tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+  } else {
+    const shade = isDark() ? 'Dark' : 'Light';
+    tiles = L.layerGroup([esri(`World_${shade}_Gray_Base`), esri(`World_${shade}_Gray_Reference`)]).addTo(map);
+  }
   if (routeLayer) routeLayer.remove();
   routeLayer = L.layerGroup().addTo(map);
   const colors = zoneColors();
