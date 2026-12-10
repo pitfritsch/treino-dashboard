@@ -1,0 +1,5 @@
+*.tcx
+*.fit
+*.gpx
+dashboard-*.html
+.DS_Store
